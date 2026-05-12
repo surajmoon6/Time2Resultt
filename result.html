@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Results – TIME2RESULT</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL,GRAD,opsz@400,0,0,24" rel="stylesheet">
+
+<style>
+  :root {
+    --bg-pure: #ffffff;
+    --bg-soft: #f8f9fa;
+    --primary: #0B57D0;
+    --primary-light: #e8f0fe;
+    --primary-hover: #0842a0;
+    --text-main: #202124;
+    --text-muted: #5f6368;
+    --border: #e0e0e0;
+    
+    --gold: #FFD700;
+    --silver: #C0C0C0;
+    --bronze: #CD7F32;
+    --grad: linear-gradient(135deg, #612ce5, #00d4c8);
+    
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 12px 24px rgba(0,0,0,0.12);
+    
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', sans-serif; background-color: var(--bg-pure); color: var(--text-main); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { text-decoration: none; color: inherit; }
+  ul { list-style: none; }
+  button { font-family: 'Inter', sans-serif; cursor: pointer; border: none; background: none; }
+
+  /* PAGE TRANSITION */
+  .page-transition { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #ffffff; z-index: 999999; display: flex; align-items: center; justify-content: center; transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none; opacity: 1; }
+  .page-transition.loaded { opacity: 0; }
+
+  /* --- SIMPLE MINIMAL HEADER --- */
+  .simple-header { background: var(--bg-pure); padding: 10px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); position: relative; z-index: 1000; }
+  .header-logo { display: flex; align-items: center; cursor: pointer;}
+  .header-logo img { height: 126px; width: auto; object-fit: contain; }
+  
+  .back-btn { display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: 50px; background: var(--bg-soft); color: var(--text-main); font-family: 'Sora', sans-serif; font-weight: 700; font-size: 14px; border: 1px solid var(--border); transition: var(--transition); }
+  .back-btn:hover { background: var(--primary-light); color: var(--primary); border-color: var(--primary); transform: translateX(-4px); }
+
+  @media (max-width: 768px) {
+    .simple-header { padding: 10px 20px; }
+    .header-logo img { height: 80px; } 
+    .back-btn-text { display: none; } 
+    .back-btn { padding: 12px; }
+  }
+
+  /* --- SECTION 1: FILTER BAR --- */
+  .filter-bar { position: sticky; top: 0; z-index: 100; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); padding: 16px 32px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; box-shadow: var(--shadow-sm); }
+  .filter-group { display: flex; align-items: center; background: var(--bg-pure); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 16px; transition: var(--transition); flex: 1; min-width: 200px; }
+  .filter-group:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+  .filter-group span { color: var(--text-muted); font-size: 20px; margin-right: 8px; }
+  .filter-group input, .filter-group select { border: none; outline: none; font-size: 15px; color: var(--text-main); width: 100%; background: transparent; padding: 6px 0; font-weight: 500; font-family: 'Inter', sans-serif; }
+  .btn-search { background: var(--primary); color: white; padding: 14px 36px; border-radius: var(--radius-md); font-weight: 600; font-size: 15px; transition: var(--transition); display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(11, 87, 208, 0.3); }
+  .btn-search:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(11, 87, 208, 0.4); }
+
+  /* --- MAIN LAYOUT --- */
+  .layout-container { max-width: 1400px; margin: 0 auto; padding: 40px 32px; display: grid; grid-template-columns: 1fr 340px; gap: 40px; align-items: start; }
+  @media (max-width: 1024px) { .layout-container { grid-template-columns: 1fr; } }
+  .section-title { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px; font-family: 'Sora', sans-serif;}
+  .section-subtitle { font-size: 16px; color: var(--text-muted); margin-bottom: 32px; font-weight: 500; }
+
+  /* --- SECTION 2: PODIUM --- */
+  .podium-container { display: flex; justify-content: center; align-items: flex-end; gap: 24px; margin-bottom: 60px; padding-top: 20px; }
+  .podium-card { background: var(--bg-pure); border-radius: var(--radius-lg); padding: 24px; text-align: center; box-shadow: var(--shadow-md); transition: var(--transition); border: 1px solid var(--border); position: relative; width: 220px; cursor: pointer; }
+  .podium-card:hover { transform: translateY(-8px); box-shadow: var(--shadow-lg); border-color: var(--primary); }
+  
+  .podium-card.rank-1 { order: 2; transform: scale(1.1); box-shadow: 0 12px 32px rgba(255, 215, 0, 0.15); border-color: rgba(255, 215, 0, 0.5); z-index: 2; margin: 0 16px; }
+  .podium-card.rank-1:hover { transform: scale(1.1) translateY(-8px); }
+  .podium-card.rank-2 { order: 1; border-top: 4px solid var(--silver); }
+  .podium-card.rank-3 { order: 3; border-top: 4px solid var(--bronze); }
+  .podium-card.rank-1 { border-top: 4px solid var(--gold); }
+
+  .medal-icon { width: 56px; height: 56px; margin: -52px auto 16px; border-radius: 50%; background: var(--bg-pure); display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: var(--shadow-sm); border: 2px solid; }
+  .rank-1 .medal-icon { border-color: var(--gold); box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3); }
+  .rank-2 .medal-icon { border-color: var(--silver); }
+  .rank-3 .medal-icon { border-color: var(--bronze); }
+
+  .podium-name { font-weight: 700; font-size: 18px; margin-bottom: 4px; color: var(--text-main); font-family: 'Sora', sans-serif;}
+  .podium-time { font-weight: 800; font-size: 22px; color: var(--primary); margin: 12px 0 4px; font-family: 'Sora', sans-serif;}
+  .podium-bib { display: inline-block; padding: 4px 12px; background: var(--bg-soft); border-radius: 50px; font-size: 12px; font-weight: 600; color: var(--text-muted); border: 1px solid var(--border); }
+  .podium-rank { position: absolute; top: 12px; right: 12px; font-size: 14px; font-weight: 800; color: var(--text-muted); opacity: 0.5; }
+
+  @media (max-width: 768px) {
+    .podium-container { flex-direction: column; align-items: center; gap: 40px; }
+    .podium-card { width: 100%; max-width: 300px; order: unset !important; transform: none !important; margin: 0 !important; }
+    .podium-card:hover { transform: translateY(-4px) !important; }
+  }
+
+  /* --- SECTION 3: RESULTS TABLE --- */
+  .table-container { background: var(--bg-pure); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); border: 1px solid var(--border); overflow-x: auto; margin-bottom: 40px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th { background: var(--bg-soft); color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; padding: 18px 24px; white-space: nowrap; border-bottom: 2px solid var(--border); }
+  td { padding: 16px 24px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 500; color: var(--text-main); white-space: nowrap; }
+  tr { transition: var(--transition); cursor: pointer; }
+  tr:hover { background-color: var(--primary-light); }
+  
+  .td-rank { font-weight: 800; color: var(--text-muted); width: 60px; font-family: 'Sora', sans-serif;}
+  .td-time { font-weight: 700; color: var(--primary); font-size: 16px; font-family: 'Sora', sans-serif;}
+  .td-bib { font-family: 'Inter', monospace; font-size: 14px; background: var(--bg-pure); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); font-weight: 600;}
+
+  /* --- SECTION 4: RUNNER DETAIL VIEW --- */
+  .detail-section { background: var(--bg-pure); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); border: 1px solid var(--border); overflow: hidden; display: none; margin-bottom: 40px; opacity: 0; transform: translateY(20px); transition: opacity 0.4s, transform 0.4s; }
+  .detail-section.active { display: block; opacity: 1; transform: translateY(0); }
+  
+  .detail-header { background: var(--grad); padding: 40px; color: white; display: flex; align-items: center; gap: 24px; position: relative; }
+  .detail-close { position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.2); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: white; cursor: pointer; transition: var(--transition); }
+  .detail-close:hover { background: rgba(255,255,255,0.4); transform: scale(1.05); }
+  .detail-avatar { width: 84px; height: 84px; border-radius: 50%; background: white; color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; box-shadow: 0 4px 20px rgba(0,0,0,0.2); font-family: 'Sora', sans-serif;}
+  .detail-name { font-size: 36px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.5px; line-height: 1.1; font-family: 'Sora', sans-serif;}
+  .detail-tags { display: flex; gap: 10px; flex-wrap: wrap; }
+  .detail-tag { background: rgba(255,255,255,0.2); backdrop-filter: blur(4px); padding: 6px 14px; border-radius: 50px; font-size: 13px; font-weight: 600; border: 1px solid rgba(255,255,255,0.3); }
+
+  .detail-body { padding: 32px; }
+  
+  .rank-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .rank-card { background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; text-align: center; }
+  .rank-card-title { font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .rank-card-val { font-size: 28px; font-weight: 800; color: var(--primary); font-family: 'Sora', sans-serif;}
+
+  /* Tabs */
+  .tabs { display: flex; gap: 12px; border-bottom: 2px solid var(--border); margin-bottom: 24px; overflow-x: auto; }
+  .tab-btn { padding: 12px 24px; font-weight: 600; font-size: 15px; color: var(--text-muted); border-bottom: 3px solid transparent; margin-bottom: -2px; transition: var(--transition); white-space: nowrap; }
+  .tab-btn:hover { color: var(--primary); }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+  
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* SECTION 5: SPLIT TABLE */
+  .split-table { width: 100%; border-collapse: collapse; background: var(--bg-pure); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+  .split-table th { background: var(--bg-soft); color: var(--text-muted); padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .split-table td { padding: 16px 20px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .split-table tr:last-child td { border-bottom: none; }
+  .split-table.main-split tr:last-child td { font-weight: 700; color: var(--primary); background: var(--primary-light); }
+
+  /* COMPARE TAB */
+  .compare-search-box { display: flex; gap: 12px; margin-bottom: 24px; }
+  .compare-search-box input { flex: 1; padding: 14px 20px; border-radius: 50px; border: 1px solid var(--border); outline: none; font-size: 15px; background: var(--bg-soft); }
+  .compare-search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+  .compare-results-area { display: none; }
+  .compare-results-area.active { display: block; animation: fadeIn 0.4s ease; }
+  .vs-badge { background: var(--primary); color: white; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 50px; margin: 0 10px; }
+  
+  /* SECTION 6: ACTION BUTTONS */
+  .action-buttons { display: flex; gap: 16px; margin-top: 40px; flex-wrap: wrap; padding-top: 24px; border-top: 1px solid var(--border); }
+  .btn-outline { padding: 14px 28px; border: 2px solid var(--border); border-radius: 50px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; color: var(--text-main); transition: var(--transition); background: var(--bg-pure); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+
+  /* --- SECTION 7: SIDEBAR EVENT CARD --- */
+  .sidebar { position: sticky; top: 120px; }
+  .event-card { background: var(--bg-pure); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); border: 1px solid var(--border); overflow: hidden; }
+  .event-img { height: 180px; background: url('https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=600&q=80') center/cover; position: relative; }
+  .event-img::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, rgba(0,0,0,0.7)); }
+  .event-status { position: absolute; top: 16px; right: 16px; background: #E8F5E9; color: #2E7D32; padding: 6px 14px; border-radius: 50px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; z-index: 2; box-shadow: var(--shadow-sm); }
+  .event-info { padding: 24px; }
+  .event-title { font-size: 22px; font-weight: 800; margin-bottom: 8px; line-height: 1.3; font-family: 'Sora', sans-serif;}
+  .event-date { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 15px; margin-bottom: 20px; font-weight: 500; }
+  
+  .event-rules { background: var(--bg-soft); border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px; border: 1px solid var(--border); }
+  .event-rules h4 { font-size: 13px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; font-weight: 700; letter-spacing: 0.5px; }
+  .event-rules p { font-size: 13px; color: var(--text-main); margin-bottom: 8px; display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+  .event-rules p::before { content: '✓'; color: var(--primary); font-weight: bold; }
+  
+  .btn-full { width: 100%; display: block; text-align: center; padding: 16px; background: var(--bg-pure); border: 2px solid var(--border); border-radius: var(--radius-md); font-weight: 700; font-size: 15px; transition: var(--transition); color: var(--text-main); cursor: pointer; }
+  .btn-full:hover { background: var(--bg-soft); border-color: var(--text-muted); }
+
+  /* SHARE MODAL */
+  .share-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); z-index: 3000; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+  .share-modal.active { display: flex; opacity: 1; }
+  .share-content { background: var(--bg-pure); padding: 32px; border-radius: var(--radius-xl); width: 90%; max-width: 400px; transform: translateY(20px); transition: transform 0.3s; text-align: center; box-shadow: var(--shadow-lg); position: relative; }
+  .share-modal.active .share-content { transform: translateY(0); }
+  .share-title { font-size: 20px; font-weight: 800; margin-bottom: 24px; font-family: 'Sora', sans-serif; }
+  .social-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .social-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; border: none; background: transparent; transition: transform 0.2s; }
+  .social-btn:hover { transform: scale(1.1); }
+  .social-icon { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; box-shadow: var(--shadow-sm); }
+  .icon-wa { background: #25D366; }
+  .icon-fb { background: #1877F2; }
+  .icon-tw { background: #000000; }
+  .icon-in { background: #0A66C2; }
+  .social-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .copy-link-box { display: flex; background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+  .copy-link-box input { flex: 1; padding: 12px 16px; border: none; background: transparent; color: var(--text-muted); outline: none; font-size: 13px; }
+  .copy-link-box button { background: var(--primary); color: white; padding: 0 20px; font-weight: 600; font-size: 13px; cursor: pointer; transition: background 0.2s; }
+  .copy-link-box button:hover { background: var(--primary-hover); }
+  .close-share { position: absolute; top: 16px; right: 16px; background: var(--bg-soft); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); }
+  .close-share:hover { background: var(--border); color: var(--text-main); }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #f1f1f1; }
+  ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+</style>
+</head>
+<body>
+
+  <div id="page-transition" class="page-transition"></div>
+
+  <header class="simple-header">
+    <div class="header-logo" onclick="goToPage('index.html')">
+      <img src="assets/images/www.time2result.com (2).png" alt="TIME2RESULT" onerror="this.style.display='none'"/>
+    </div>
+    <button class="back-btn" onclick="goToPage('index.html')">
+      <span class="material-symbols-outlined" style="font-size: 18px;">arrow_back</span>
+      <span class="back-btn-text">Back to Home</span>
+    </button>
+  </header>
+
+  <div class="filter-bar" id="filter-bar">
+    <div class="filter-group">
+      <span class="material-symbols-outlined">emoji_events</span>
+      <select id="filter-event" onchange="renderAll()">
+        <option value="Mumbai Marathon 2025">Mumbai Marathon 2025</option>
+        <option value="Delhi Half Marathon">Delhi Half Marathon</option>
+        <option value="Pune Trail Ultra">Pune Trail Ultra</option>
+        <option value="Bengaluru 10K Series">Bengaluru 10K Series</option>
+        <option value="Goa Beach Run">Goa Beach Run</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="material-symbols-outlined">directions_run</span>
+      <select id="filter-category" onchange="renderAll()">
+        <option value="All">All Categories</option>
+        <option value="10K Run">10K Run</option>
+        <option value="Half Marathon">Half Marathon</option>
+        <option value="Full Marathon">Full Marathon</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="material-symbols-outlined">search</span>
+      <input type="text" id="filter-bib" placeholder="Search BIB or Athlete Name..." oninput="renderAll()">
+    </div>
+    <button class="btn-search" onclick="renderAll()">
+      Search
+      <span class="material-symbols-outlined" style="font-size: 18px;">arrow_forward</span>
+    </button>
+  </div>
+
+  <div class="layout-container">
+    <main class="content-area">
+      
+      <div style="margin-bottom: 24px;">
+        <h2 class="section-title">Leaderboard</h2>
+        <p class="section-subtitle" id="leaderboard-subtitle">Overall Top Performers</p>
+      </div>
+
+      <section class="podium-container" id="podium-container">
+        </section>
+
+      <section class="detail-section" id="detail-section">
+        <div class="detail-header">
+          <div class="detail-close" onclick="closeDetails()">
+            <span class="material-symbols-outlined">close</span>
+          </div>
+          <div class="detail-avatar" id="det-avatar">A</div>
+          <div>
+            <div class="detail-name" id="det-name">Athlete Name</div>
+            <div class="detail-tags">
+              <span class="detail-tag" id="det-bib">BIB: 0000</span>
+              <span class="detail-tag" id="det-cat">Category</span>
+              <span class="detail-tag" id="det-gender">Gender</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="detail-body">
+          <div class="rank-cards">
+            <div class="rank-card">
+              <div class="rank-card-title">Overall Rank</div>
+              <div class="rank-card-val" id="det-rank">#1</div>
+            </div>
+            <div class="rank-card">
+              <div class="rank-card-title">Finish Time</div>
+              <div class="rank-card-val" id="det-time">00:00:00</div>
+            </div>
+            <div class="rank-card">
+              <div class="rank-card-title">Avg Pace</div>
+              <div class="rank-card-val" id="det-pace">00:00</div>
+            </div>
+            <div class="rank-card">
+              <div class="rank-card-title">Gender Rank</div>
+              <div class="rank-card-val" id="det-gender-rank">#1</div>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(event, 'tab-splits')">Split Timings</button>
+            <button class="tab-btn" onclick="switchTab(event, 'tab-compare')">Compare</button>
+            <button class="tab-btn" onclick="switchTab(event, 'tab-info')">Runner Info</button>
+          </div>
+
+          <div id="tab-splits" class="tab-content active">
+            <table class="split-table main-split">
+              <thead>
+                <tr>
+                  <th>Interval</th>
+                  <th>Chip Time</th>
+                  <th>Pace (min/km)</th>
+                  <th>Speed (km/h)</th>
+                </tr>
+              </thead>
+              <tbody id="split-tbody">
+                </tbody>
+            </table>
+          </div>
+
+          <div id="tab-compare" class="tab-content">
+            <div class="compare-search-box">
+              <input type="text" id="compare-search-input" placeholder="Enter another runner's Name or BIB to compare...">
+              <button class="btn-search" onclick="doCompare()" style="padding: 10px 24px;">Compare</button>
+            </div>
+            <div id="compare-error" style="color: #d32f2f; font-size: 13px; margin-bottom: 12px; display:none;">Runner not found in this event. Please check BIB or Name.</div>
+            
+            <div class="compare-results-area" id="compare-results-area">
+              <table class="split-table" style="text-align: center;">
+                <thead>
+                  <tr>
+                    <th style="text-align: left;">Metric</th>
+                    <th id="comp-name-a" style="color:var(--primary); font-weight:800;">Runner A</th>
+                    <th id="comp-name-b" style="color:var(--text-main); font-weight:800;">Runner B</th>
+                  </tr>
+                </thead>
+                <tbody id="compare-tbody">
+                  </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="tab-info" class="tab-content">
+            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">Registration and timing details verified by official timing mats.</p>
+            <table class="split-table" style="max-width: 500px;">
+              <tr><td style="color:var(--text-muted); width: 40%;">Age Category</td><td id="det-age" style="font-weight:700">--</td></tr>
+              <tr><td style="color:var(--text-muted)">Gun Time</td><td id="det-gun" style="font-weight:700">--</td></tr>
+              <tr><td style="color:var(--text-muted)">Club / Team</td><td style="font-weight:700">Independent</td></tr>
+            </table>
+          </div>
+
+          <div class="action-buttons">
+            <button class="btn-search">
+              <span class="material-symbols-outlined">workspace_premium</span>
+              Download Certificate
+            </button>
+            <button class="btn-outline" onclick="openShareModal()">
+              <span class="material-symbols-outlined">share</span>
+              Share Result
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>BIB No</th>
+              <th>Athlete Name</th>
+              <th>Category</th>
+              <th>Finish Time</th>
+              <th>Pace</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            </tbody>
+        </table>
+        <div id="no-results" style="display: none; padding: 60px; text-align: center; color: var(--text-muted);">
+          <span class="material-symbols-outlined" style="font-size: 48px; opacity: 0.3; margin-bottom: 16px;">search_off</span>
+          <h3 style="font-family: 'Sora', sans-serif; font-size: 20px; margin-bottom: 8px; color: var(--text-main);">No runners found</h3>
+          <p>Try adjusting your search criteria or checking the BIB number.</p>
+        </div>
+      </section>
+    </main>
+
+    <aside class="sidebar">
+      <div class="event-card">
+        <div class="event-img">
+          <span class="event-status">Official Results</span>
+        </div>
+        <div class="event-info">
+          <h3 class="event-title" id="sidebar-event-title">Mumbai Marathon 2025</h3>
+          <div class="event-date">
+            <span class="material-symbols-outlined" style="font-size: 20px;">calendar_month</span>
+            <span id="sidebar-event-date">January 19, 2025</span>
+          </div>
+          
+          <div class="event-rules">
+            <h4>Timing Rules</h4>
+            <p>Official ranks are based on Gun Time for Top 3 overall.</p>
+            <p>Age category ranks use Net/Chip Time.</p>
+            <p>Results become official after 48h dispute period.</p>
+          </div>
+          
+          <button class="btn-full" onclick="goToPage('index.html#events')">View Event Details</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="share-modal" id="share-modal" onclick="closeShareModal(event)">
+    <div class="share-content" id="share-content">
+      <button class="close-share" onclick="closeShareModal(event, true)">✕</button>
+      <div class="share-title">Share Your Achievement!</div>
+      
+      <div class="social-grid">
+        <button class="social-btn" onclick="shareTo('whatsapp')">
+          <div class="social-icon icon-wa">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          </div>
+          <span class="social-label">WhatsApp</span>
+        </button>
+        <button class="social-btn" onclick="shareTo('facebook')">
+          <div class="social-icon icon-fb">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          </div>
+          <span class="social-label">Facebook</span>
+        </button>
+        <button class="social-btn" onclick="shareTo('twitter')">
+          <div class="social-icon icon-tw">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          </div>
+          <span class="social-label">X</span>
+        </button>
+        <button class="social-btn" onclick="shareTo('linkedin')">
+          <div class="social-icon icon-in">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          </div>
+          <span class="social-label">LinkedIn</span>
+        </button>
+      </div>
+      
+      <div class="copy-link-box">
+        <input type="text" id="share-link-input" value="https://time2result.com/result?bib=1001" readonly>
+        <button onclick="copyShareLink()">Copy</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// --- PAGE TRANSITION LOGIC ---
+function goToPage(url) {
+  const pt = document.getElementById('page-transition');
+  if(pt) {
+    pt.classList.remove('loaded');
+    pt.style.pointerEvents = 'all';
+    setTimeout(() => { window.location.href = url; }, 400); // Trigger redirect after overlay fades in
+  } else {
+    window.location.href = url;
+  }
+}
+window.addEventListener('pageshow', () => {
+  const pt = document.getElementById('page-transition');
+  if(pt) pt.classList.add('loaded'); // Fade out overlay once loaded
+});
+
+
+// --- DEMO DATA GENERATION ---
+const runners = [
+  { id: 1, bib: "1001", event: "Mumbai Marathon 2025", name: "Arjun Sharma", category: "10K Run", gender: "M", age: "30-39", time: "00:34:12", gunTime: "00:34:15", pace: "03:25", splits: [{interval:"5K", time:"00:16:50", pace:"03:22", speed:"17.8"}, {interval:"Finish", time:"00:34:12", pace:"03:25", speed:"17.5"}] },
+  { id: 2, bib: "1045", event: "Mumbai Marathon 2025", name: "Vikram Singh", category: "10K Run", gender: "M", age: "20-29", time: "00:35:05", gunTime: "00:35:08", pace: "03:30", splits: [{interval:"5K", time:"00:17:10", pace:"03:26", speed:"17.4"}, {interval:"Finish", time:"00:35:05", pace:"03:30", speed:"17.1"}] },
+  { id: 3, bib: "1022", event: "Mumbai Marathon 2025", name: "Rahul Deshmukh", category: "10K Run", gender: "M", age: "30-39", time: "00:35:40", gunTime: "00:35:45", pace: "03:34", splits: [{interval:"5K", time:"00:17:35", pace:"03:31", speed:"17.0"}, {interval:"Finish", time:"00:35:40", pace:"03:34", speed:"16.8"}] },
+  { id: 4, bib: "1088", event: "Mumbai Marathon 2025", name: "Priya Nair", category: "10K Run", gender: "F", age: "20-29", time: "00:38:15", gunTime: "00:38:20", pace: "03:49", splits: [{interval:"5K", time:"00:18:50", pace:"03:46", speed:"15.9"}, {interval:"Finish", time:"00:38:15", pace:"03:49", speed:"15.6"}] },
+  
+  { id: 7, bib: "2001", event: "Mumbai Marathon 2025", name: "Rajesh Verma", category: "Half Marathon", gender: "M", age: "30-39", time: "01:12:45", gunTime: "01:12:48", pace: "03:26", splits: [{interval:"10K", time:"00:34:10", pace:"03:25", speed:"17.5"}, {interval:"Finish", time:"01:12:45", pace:"03:26", speed:"17.4"}] },
+  { id: 12, bib: "3005", event: "Mumbai Marathon 2025", name: "David Smith", category: "Full Marathon", gender: "M", age: "30-39", time: "02:25:10", gunTime: "02:25:12", pace: "03:26", splits: [{interval:"21.1K", time:"01:12:00", pace:"03:24", speed:"17.5"}, {interval:"Finish", time:"02:25:10", pace:"03:26", speed:"17.4"}] },
+
+  // Other Events Data
+  { id: 101, bib: "4001", event: "Pune Trail Ultra", name: "Suresh Patil", category: "Full Marathon", gender: "M", age: "40-49", time: "03:12:45", gunTime: "03:13:00", pace: "04:34", splits: [{interval:"21.1K", time:"01:34:10", pace:"04:28", speed:"13.4"}, {interval:"Finish", time:"03:12:45", pace:"04:34", speed:"13.1"}] },
+  { id: 102, bib: "4002", event: "Pune Trail Ultra", name: "Kiran Joshi", category: "Full Marathon", gender: "F", age: "30-39", time: "03:45:20", gunTime: "03:45:45", pace: "05:20", splits: [{interval:"21.1K", time:"01:50:00", pace:"05:12", speed:"11.5"}, {interval:"Finish", time:"03:45:20", pace:"05:20", speed:"11.2"}] },
+  { id: 201, bib: "5001", event: "Delhi Half Marathon", name: "Amit Yadav", category: "Half Marathon", gender: "M", age: "20-29", time: "01:05:12", gunTime: "01:05:15", pace: "03:05", splits: [{interval:"10K", time:"00:30:50", pace:"03:05", speed:"19.5"}, {interval:"Finish", time:"01:05:12", pace:"03:05", speed:"19.4"}] },
+  { id: 301, bib: "6001", event: "Bengaluru 10K Series", name: "Pooja Hegde", category: "10K Run", gender: "F", age: "20-29", time: "00:44:12", gunTime: "00:44:15", pace: "04:25", splits: [{interval:"5K", time:"00:21:50", pace:"04:22", speed:"13.7"}, {interval:"Finish", time:"00:44:12", pace:"04:25", speed:"13.5"}] },
+  { id: 401, bib: "7001", event: "Goa Beach Run", name: "Rohan Das", category: "10K Run", gender: "M", age: "30-39", time: "00:48:30", gunTime: "00:48:35", pace: "04:51", splits: [{interval:"5K", time:"00:23:45", pace:"04:45", speed:"12.6"}, {interval:"Finish", time:"00:48:30", pace:"04:51", speed:"12.3"}] }
+];
+
+let activeRunner = null;
+
+// --- INITIALIZATION ---
+window.onload = () => {
+  // Pre-calculate ranks
+  runners.sort((a, b) => a.time.localeCompare(b.time));
+  runners.forEach((r, index) => {
+    r.rank = index + 1;
+    r.genderRank = runners.filter(x => x.event === r.event && x.gender === r.gender && x.time <= r.time).length;
+  });
+
+  // Handle URL Parameters (from index.html Search or Event buttons)
+  const urlParams = new URLSearchParams(window.location.search);
+  const evParam = urlParams.get('event');
+  const qParam = urlParams.get('q');
+  
+  if(evParam) {
+    const select = document.getElementById('filter-event');
+    for(let i=0; i<select.options.length; i++) {
+      if(select.options[i].value === evParam) {
+        select.selectedIndex = i;
+        break;
+      }
+    }
+  }
+  
+  if(qParam) {
+    document.getElementById('filter-bib').value = qParam;
+  }
+
+  renderAll(); // Load data initially
+
+  // Fade out transition overlay
+  const pt = document.getElementById('page-transition');
+  if(pt) pt.classList.add('loaded');
+};
+
+// --- RENDER LOGIC ---
+function renderAll() {
+  const eventFilter = document.getElementById('filter-event').value;
+  const catFilter = document.getElementById('filter-category').value;
+  const searchFilter = document.getElementById('filter-bib').value.toLowerCase();
+  
+  // Filter based on Event Dropdown, Category Dropdown, and Search Bar
+  let filtered = runners.filter(r => {
+    const matchEvent = r.event === eventFilter;
+    const matchCat = catFilter === 'All' || r.category === catFilter;
+    const matchSearch = r.name.toLowerCase().includes(searchFilter) || r.bib.includes(searchFilter);
+    return matchEvent && matchCat && matchSearch;
+  });
+
+  // Re-rank for the specific filtered view
+  filtered.sort((a, b) => a.time.localeCompare(b.time));
+
+  renderPodium(filtered);
+  renderTable(filtered);
+  
+  // Update sidebar info
+  document.getElementById('sidebar-event-title').textContent = eventFilter;
+  document.getElementById('leaderboard-subtitle').textContent = catFilter === 'All' ? 'Overall Top Performers' : `${catFilter} - Top Performers`;
+  
+  closeDetails(); 
+}
+
+function renderPodium(data) {
+  const container = document.getElementById('podium-container');
+  container.innerHTML = '';
+  
+  if(data.length < 3) {
+    container.style.display = 'none';
+    return;
+  }
+  container.style.display = 'flex';
+
+  const top3 = [data[0], data[1], data[2]];
+  const podiumData = [
+    { ...top3[1], podiumRank: 2, icon: '🥈' },
+    { ...top3[0], podiumRank: 1, icon: '🥇' },
+    { ...top3[2], podiumRank: 3, icon: '🥉' }
+  ];
+
+  podiumData.forEach(r => {
+    const card = document.createElement('div');
+    card.className = `podium-card rank-${r.podiumRank}`;
+    card.onclick = () => openDetails(r.id);
+    card.innerHTML = `
+      <div class="podium-rank">#${r.podiumRank}</div>
+      <div class="medal-icon">${r.icon}</div>
+      <div class="podium-name">${r.name}</div>
+      <div class="podium-bib">${r.bib}</div>
+      <div class="podium-time">${r.time}</div>
+      <div style="font-size: 13px; color: var(--text-muted); font-weight:500;">Pace: ${r.pace}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('table-body');
+  const noRes = document.getElementById('no-results');
+  tbody.innerHTML = '';
+
+  if(data.length === 0) {
+    noRes.style.display = 'block';
+    return;
+  }
+  noRes.style.display = 'none';
+
+  data.forEach((r, index) => {
+    const tr = document.createElement('tr');
+    tr.onclick = () => openDetails(r.id);
+    tr.innerHTML = `
+      <td class="td-rank">#${index + 1}</td>
+      <td><span class="td-bib">${r.bib}</span></td>
+      <td style="font-weight: 700;">${r.name}</td>
+      <td style="color: var(--text-muted); font-size:14px;">${r.category}</td>
+      <td class="td-time">${r.time}</td>
+      <td style="color: var(--text-muted);">${r.pace}/km</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// --- INTERACTION LOGIC ---
+function openDetails(id) {
+  const runner = runners.find(r => r.id === id);
+  if(!runner) return;
+  activeRunner = runner; // Set global context
+
+  document.getElementById('det-avatar').innerText = runner.name.charAt(0);
+  document.getElementById('det-name').innerText = runner.name;
+  document.getElementById('det-bib').innerText = `BIB: ${runner.bib}`;
+  document.getElementById('det-cat').innerText = runner.category;
+  document.getElementById('det-gender').innerText = runner.gender === 'M' ? 'Male' : 'Female';
+
+  document.getElementById('det-rank').innerText = `#${runner.rank}`;
+  document.getElementById('det-time').innerText = runner.time;
+  document.getElementById('det-pace').innerText = `${runner.pace}`;
+  document.getElementById('det-gender-rank').innerText = `#${runner.genderRank}`;
+  
+  document.getElementById('det-age').innerText = runner.age;
+  document.getElementById('det-gun').innerText = runner.gunTime;
+
+  const splitTbody = document.getElementById('split-tbody');
+  splitTbody.innerHTML = '';
+  runner.splits.forEach(s => {
+    splitTbody.innerHTML += `
+      <tr>
+        <td style="font-weight:600;">${s.interval}</td>
+        <td>${s.time}</td>
+        <td>${s.pace}</td>
+        <td>${s.speed}</td>
+      </tr>
+    `;
+  });
+
+  // Reset Compare Tab state
+  document.getElementById('compare-results-area').classList.remove('active');
+  document.getElementById('compare-search-input').value = '';
+  document.getElementById('compare-error').style.display = 'none';
+
+  // Set link for sharing
+  document.getElementById('share-link-input').value = `https://time2result.com/result?event=${encodeURIComponent(runner.event)}&q=${runner.bib}`;
+
+  const section = document.getElementById('detail-section');
+  section.classList.add('active');
+  
+  const firstBtn = document.querySelector('.tab-btn');
+  switchTab({currentTarget: firstBtn}, 'tab-splits');
+
+  const y = section.getBoundingClientRect().top + window.scrollY - 120;
+  window.scrollTo({top: y, behavior: 'smooth'});
+}
+
+function closeDetails() {
+  document.getElementById('detail-section').classList.remove('active');
+  activeRunner = null;
+}
+
+function switchTab(event, tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+}
+
+// --- COMPARE LOGIC ---
+function doCompare() {
+  const query = document.getElementById('compare-search-input').value.trim().toLowerCase();
+  const errorMsg = document.getElementById('compare-error');
+  const resultsArea = document.getElementById('compare-results-area');
+  
+  if(!query) return;
+  
+  const currentEvent = document.getElementById('filter-event').value;
+
+  // Find another runner in the same event
+  const runnerB = runners.find(r => 
+    r.event === currentEvent && 
+    (r.bib.toLowerCase() === query || r.name.toLowerCase().includes(query))
+  );
+  
+  if(!runnerB || !activeRunner || runnerB.id === activeRunner.id) {
+    errorMsg.style.display = 'block';
+    resultsArea.classList.remove('active');
+    return;
+  }
+  
+  errorMsg.style.display = 'none';
+  
+  // Build comparison table
+  document.getElementById('comp-name-a').innerHTML = `${activeRunner.name} <br><span style="font-size:12px;color:var(--text-muted);font-weight:500;">BIB: ${activeRunner.bib}</span>`;
+  document.getElementById('comp-name-b').innerHTML = `${runnerB.name} <br><span style="font-size:12px;color:var(--text-muted);font-weight:500;">BIB: ${runnerB.bib}</span>`;
+  
+  const tbody = document.getElementById('compare-tbody');
+  
+  // Highlight winner logic
+  const timeA = activeRunner.time;
+  const timeB = runnerB.time;
+  const aWins = timeA < timeB ? '<span class="vs-badge">Winner</span>' : '';
+  const bWins = timeB < timeA ? '<span class="vs-badge">Winner</span>' : '';
+
+  tbody.innerHTML = `
+    <tr>
+      <td style="text-align:left; color:var(--text-muted); font-weight:600;">Category</td>
+      <td>${activeRunner.category}</td>
+      <td>${runnerB.category}</td>
+    </tr>
+    <tr>
+      <td style="text-align:left; color:var(--text-muted); font-weight:600;">Overall Rank</td>
+      <td style="font-weight:800;">#${activeRunner.rank}</td>
+      <td style="font-weight:800;">#${runnerB.rank}</td>
+    </tr>
+    <tr style="background:var(--primary-light);">
+      <td style="text-align:left; color:var(--primary); font-weight:800;">Finish Time</td>
+      <td style="font-weight:800; color:var(--primary);">${activeRunner.time} ${aWins}</td>
+      <td style="font-weight:800; color:var(--text-main);">${runnerB.time} ${bWins}</td>
+    </tr>
+    <tr>
+      <td style="text-align:left; color:var(--text-muted); font-weight:600;">Avg Pace</td>
+      <td style="font-weight:600;">${activeRunner.pace}/km</td>
+      <td style="font-weight:600;">${runnerB.pace}/km</td>
+    </tr>
+  `;
+
+  // Try to match splits
+  activeRunner.splits.forEach(splitA => {
+    const splitB = runnerB.splits.find(s => s.interval === splitA.interval);
+    if(splitB && splitA.interval !== 'Finish') {
+      tbody.innerHTML += `
+        <tr>
+          <td style="text-align:left; color:var(--text-muted); font-weight:600;">Split: ${splitA.interval}</td>
+          <td>${splitA.time}</td>
+          <td>${splitB.time}</td>
+        </tr>
+      `;
+    }
+  });
+
+  resultsArea.classList.add('active');
+}
+
+// --- SHARE LOGIC ---
+function openShareModal() {
+  document.getElementById('share-modal').classList.add('active');
+}
+
+function closeShareModal(event, force=false) {
+  if (force || event.target === document.getElementById('share-modal')) {
+    document.getElementById('share-modal').classList.remove('active');
+  }
+}
+
+function shareTo(platform) {
+  const url = encodeURIComponent(document.getElementById('share-link-input').value);
+  const text = encodeURIComponent(`Check out my official race result on TIME2RESULT!`);
+  
+  let shareUrl = '';
+  switch(platform) {
+    case 'whatsapp': shareUrl = `https://wa.me/?text=${text}%20${url}`; break;
+    case 'facebook': shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`; break;
+    case 'twitter': shareUrl = `https://twitter.com/intent/tweet?url=${url}&text=${text}`; break;
+    case 'linkedin': shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${url}`; break;
+  }
+  
+  if(shareUrl) window.open(shareUrl, '_blank');
+}
+
+function copyShareLink() {
+  const input = document.getElementById('share-link-input');
+  input.select();
+  document.execCommand('copy');
+  
+  const btn = event.target;
+  const originalText = btn.innerText;
+  btn.innerText = 'Copied!';
+  btn.style.background = '#2E7D32';
+  
+  setTimeout(() => {
+    btn.innerText = originalText;
+    btn.style.background = 'var(--primary)';
+  }, 2000);
+}
+
+</script>
+</body>
+</html>
